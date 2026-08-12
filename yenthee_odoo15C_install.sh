@@ -72,7 +72,7 @@ sudo apt-get update
 sudo apt-get install postgresql postgresql-server-dev-all postgis -y
 
 echo -e "\n---- Creating the ODOO PostgreSQL User  ----"
-sudo su - postgres -c "createuser -s $OE_USER" 2> /dev/null || true
+sudo su - postgres -c "createuser -d $OE_USER" 2> /dev/null || true
 
 #--------------------------------------------------
 # Install Dependencies
