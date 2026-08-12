@@ -116,7 +116,6 @@ install_wkhtmltopdf() {
 create_odoo_user() {
     log "INFO" "Creating Odoo system user"
     sudo adduser --system --quiet --shell=/bin/bash --home=$OE_HOME --gecos 'ODOO' --group $OE_USER
-    sudo adduser $OE_USER sudo
     if [ ! -d "/var/log/$OE_USER" ]; then
         sudo mkdir /var/log/$OE_USER
     else
