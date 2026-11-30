@@ -25,7 +25,7 @@ OE_HOME_EXT="/$OE_USER/${OE_USER}-server"
 INSTALL_WKHTMLTOPDF="True"
 OE_PORT="8069"
 OE_VERSION="19.0"
-IS_ENTERPRISE="True"
+IS_ENTERPRISE="False"
 INSTALL_NGINX="True"
 OE_SUPERADMIN="admin"
 GENERATE_RANDOM_PASSWORD="True"
@@ -144,7 +144,7 @@ install_odoo() {
     fi
 
     sudo -u $OE_USER $VENV_DIR/bin/pip3 install -r $OE_HOME_EXT/requirements.txt
-    sudo -u $OE_USER $VENV_DIR/bin/pip3 install psycopg2-binary pdfminer.six rlPyCairo
+    sudo -u $OE_USER $VENV_DIR/bin/pip3 install psycopg2-binary pdfminer.six rlPyCairo pyncclient
 
     if [ "$IS_ENTERPRISE" = "True" ]; then
         log "INFO" "Installing Odoo Enterprise"
@@ -268,20 +268,26 @@ install_nginx() {
         sudo apt install nginx python3-certbot python3-certbot-nginx -y
 
         cat <<EOF >~/odoo.conf
-  upstream odoo {
+upstream odoo {
     server 127.0.0.1:8069;
 }
 upstream odoochat {
     server 127.0.0.1:8072;
 }
-map \$http_upgrade \$connection_upgrade {
+map $http_upgrade $connection_upgrade {
     default upgrade;
     '' close;
 }
 
 server {
     listen 80;
-    server_name $WEBSITE_NAME;
+    server_name _;
+
+    #ssl_certificate /etc/ssl/odoo19/server/odoo.crt;
+    #ssl_certificate_key /etc/ssl/odoo19/server/odoo.key;
+    #ssl_protocols TLSv1.2 TLSv1.3;
+
+    #ssl_session_timeout 30m;
     proxy_read_timeout 720s;
     proxy_connect_timeout 720s;
     proxy_send_timeout 720s;
@@ -294,26 +300,36 @@ server {
     # Redirect websocket requests to odoo gevent port
     location /websocket {
         proxy_pass http://odoochat;
-        proxy_set_header Upgrade \$http_upgrade;
-        proxy_set_header Connection \$connection_upgrade;
-        proxy_set_header X-Forwarded-Host \$http_host;
-        proxy_set_header X-Forwarded-For \$proxy_add_x_forwarded_for;
-        proxy_set_header X-Forwarded-Proto \$scheme;
-        proxy_set_header X-Real-IP \$remote_addr;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection $connection_upgrade;
+        proxy_set_header X-Forwarded-Host $http_host;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header X-Real-IP $remote_addr;
 
         #add_header Strict-Transport-Security "max-age=31536000; includeSubDomains";
         #proxy_cookie_flags session_id samesite=lax secure;  # requires nginx 1.19.8
     }
-
+	# Cache tài nguyên tĩnh cho điện thoại
+    location ~* /web/(static|assets)/ {
+        proxy_cache_valid 200 90m;
+        proxy_buffering on;
+        expires 864000;
+        proxy_pass http://odoo;
+        proxy_set_header X-Forwarded-Host $http_host;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header X-Real-IP $remote_addr;
+    }
     # Redirect requests to odoo backend server
     location / {
         # Add Headers for odoo proxy mode
-        proxy_set_header X-Forwarded-Host \$http_host;
-        proxy_set_header X-Forwarded-For \$proxy_add_x_forwarded_for;
-        proxy_set_header X-Forwarded-Proto \$scheme;
-        proxy_set_header X-Real-IP \$remote_addr;
+        proxy_set_header X-Forwarded-Host $http_host;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header X-Real-IP $remote_addr;
         proxy_redirect off;
-        proxy_buffering off;
+        proxy_buffering on;
         proxy_pass http://odoo;
 
         #add_header Strict-Transport-Security "max-age=31536000; includeSubDomains";
@@ -323,6 +339,9 @@ server {
     # common gzip
     gzip_types text/css text/scss text/plain text/xml application/xml application/json application/javascript;
     gzip on;
+    gzip_comp_level 5;
+    gzip_vary on;
+    gzip_min_length 1024;
 }
 EOF
         if [ -f "/etc/nginx/conf.d/odoo.conf" ]; then
