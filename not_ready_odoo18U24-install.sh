@@ -179,7 +179,7 @@ EOF
 sysctl -p /etc/sysctl.d/20-postgresql.conf
 
 log "Creating PostgreSQL user..."
-su - postgres -c "createuser -s ${DB_USER}" 2>/dev/null || true
+su - postgres -c "createuser -d ${DB_USER}" 2>/dev/null || true
 
 # Restart PostgreSQL to apply changes
 systemctl restart postgresql

@@ -70,7 +70,7 @@ install_postgresql() {
     sudo sh -c 'echo "deb [arch=amd64] http://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" > /etc/apt/sources.list.d/pgdg.list'
     sudo apt-get update
     sudo apt-get install postgresql-17 postgresql-server-dev-17 postgresql-contrib-17 postgresql-17-postgis-3 -y
-    sudo su - postgres -c "createuser -s $OE_USER" 2>/dev/null || true
+    sudo su - postgres -c "createuser -d $OE_USER" 2>/dev/null || true
 }
 
 # Install dependencies
@@ -116,7 +116,6 @@ install_wkhtmltopdf() {
 create_odoo_user() {
     log "INFO" "Creating Odoo system user"
     sudo adduser --system --quiet --shell=/bin/bash --home=$OE_HOME --gecos 'ODOO' --group $OE_USER
-    sudo adduser $OE_USER sudo
     if [ ! -d "/var/log/$OE_USER" ]; then
         sudo mkdir /var/log/$OE_USER
     else

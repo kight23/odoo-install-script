@@ -28,8 +28,8 @@ dest_pass="Password"
 if [ ! -d $src_bkup_loc ]; then
     echo "Directory "$src_bkup_loc" does not exist! Creating..."
     mkdir $src_bkup_loc
-    echo "Setting Premission 777 to "$src_bkup_loc
-    chmod 777 $src_bkup_loc
+    echo "Setting Permission 750 to "$src_bkup_loc
+    chmod 750 $src_bkup_loc
 fi
 
 if [ $daylimit -ne 0 ]; then
